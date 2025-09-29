@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Proof-of-Sale — Onchain POS for USDC/SOL</title>
+  <meta name="description" content="Onchain POS for tips, donations and real-world sales. Link/QR/NFC checkout in USDC or SOL with instant confirmations, shift-wise reports and CSV/PDF exports.">
+  <meta property="og:title" content="Proof-of-Sale — Onchain POS for USDC/SOL">
+  <meta property="og:description" content="Link/QR/NFC checkout, instant confirmations, shift reports.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://proofofsale.app/">
+  <meta name="theme-color" content="#1f2937">
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --card: #0f172a;
+      --text: #e5e7eb;
+      --muted: #a1a1aa;
+      --brand: #7c3aed; /* violet */
+      --brand-2: #22d3ee; /* cyan */
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 16px;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f8fafc;
+        --card: #ffffff;
+        --text: #0b1020;
+        --muted: #4b5563;
+        --shadow: 0 12px 28px rgba(2,8,20,.08);
+      }
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, Apple Color Emoji, Segoe UI Emoji; }
+    a { color: inherit; text-decoration: none; }
+    .container { width: 100%; max-width: 1180px; margin: 0 auto; padding: 0 20px; }
+    header { position: sticky; top: 0; z-index: 50; backdrop-filter: saturate(120%) blur(8px); background: color-mix(in oklab, var(--bg) 75%, transparent); border-bottom: 1px solid color-mix(in oklab, var(--text) 10%, transparent); }
+    .nav { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 700; letter-spacing: .2px; }
+    .logo { width: 28px; height: 28px; }
+    .nav a { opacity: .9; }
+    .nav-links { display: none; gap: 22px; font-size: 15px; }
+    .cta { display: none; }
+    .btn { display: inline-flex; align-items: center; gap: 10px; padding: 12px 16px; border-radius: 999px; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; box-shadow: var(--shadow); border: none; font-weight: 600; }
+    .btn.secondary { background: transparent; border: 1px solid color-mix(in oklab, var(--text) 20%, transparent); color: var(--text); box-shadow: none; }
+    .hero { position: relative; padding: 64px 0 32px; overflow: hidden; }
+    .hero-grid { display: grid; grid-template-columns: 1fr; gap: 32px; align-items: center; }
+    .badge { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 999px; background: color-mix(in oklab, var(--brand) 20%, transparent); color: #fff; font-size: 12px; letter-spacing: .3px; }
+    h1 { font-size: clamp(28px, 5vw, 48px); line-height: 1.08; margin: 10px 0 12px; }
+    p.lead { color: var(--muted); font-size: clamp(16px, 2.2vw, 18px); max-width: 620px; }
+    .hero-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+    .device { position: relative; border-radius: 36px; padding: 18px; background: linear-gradient(180deg, #111426, #060a1a); border: 1px solid #262b40; box-shadow: inset 0 0 0 1px rgba(255,255,255,.04), var(--shadow); width: min(440px, 92%); margin: 0 auto; }
+    .notch { height: 28px; width: 40%; background: #0b0f1e; border-radius: 0 0 18px 18px; margin: 0 auto 10px; }
+    .screen { background: radial-gradient(1200px 400px at 30% -30%, rgba(124,58,237,.35), transparent), radial-gradient(1000px 300px at 120% 0%, rgba(34,211,238,.25), transparent), #0d1226; border-radius: 22px; border: 1px solid #26304b; padding: 18px; min-height: 520px; display: grid; gap: 14px; }
+    .card { background: var(--card); border: 1px solid color-mix(in oklab, var(--text) 12%, transparent); border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow); }
+    .kpi { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 12px; }
+    .kpi .card { text-align: center; }
+    .kpi h4 { margin: 0; font-size: 13px; color: var(--muted); }
+    .kpi .val { font-size: 20px; font-weight: 700; }
+    .qr { display: grid; grid-template-columns: 160px 1fr; gap: 16px; align-items: center; }
+    .qr .box { width: 160px; height: 160px; border-radius: 12px; background:
+      conic-gradient(from 90deg, #fff 0 25%, #000 0 50%, #fff 0 75%, #000 0);
+      mask: radial-gradient(circle at 12px 12px, transparent 8px, #000 9px) 0 0/40px 40px;
+      border: 8px solid #0b0f1e; }
+    .features { padding: 56px 0; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 18px; }
+    .feature { display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: start; padding: 18px; border-radius: var(--radius); border: 1px solid color-mix(in oklab, var(--text) 12%, transparent); background: linear-gradient(180deg, color-mix(in oklab, var(--card) 95%, transparent), color-mix(in oklab, var(--card) 100%, transparent)); }
+    .icn { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: linear-gradient(135deg, var(--brand), var(--brand-2)); color: #fff; font-weight: 800; }
+    .how { padding: 56px 0; }
+    .steps { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .step { padding: 18px; border-radius: var(--radius); border: 1px dashed color-mix(in oklab, var(--text) 20%, transparent); background: color-mix(in oklab, var(--card) 96%, transparent); }
+    .pricing { padding: 56px 0; }
+    .tiers { display: grid; grid-template-columns: 1fr; gap: 16px; }
+    .tier { padding: 22px; border-radius: var(--radius); border: 1px solid color-mix(in oklab, var(--text) 12%, transparent); background: linear-gradient(180deg, color-mix(in oklab, var(--card) 96%, transparent), color-mix(in oklab, var(--card) 100%, transparent)); box-shadow: var(--shadow); }
+    .price { font-size: 34px; font-weight: 800; }
+    .faq { padding: 56px 0; }
+    footer { padding: 36px 0 56px; border-top: 1px solid color-mix(in oklab, var(--text) 10%, transparent); }
+    .muted { color: var(--muted); }
+    .chip { display:inline-flex; align-items:center; gap:8px; border:1px solid color-mix(in oklab, var(--text) 14%, transparent); padding:6px 10px; border-radius:999px; font-size:12px; color:var(--muted); }
+    .stars { display:flex; gap:3px; }
+
+    @media (min-width: 860px) {
+      .nav-links { display: flex; }
+      .cta { display: flex; gap: 10px; }
+      .hero { padding: 90px 0 40px; }
+      .hero-grid { grid-template-columns: 1.05fr 0.95fr; gap: 40px; }
+      .grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 18px; }
+      .steps { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .tiers { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="container nav">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 64 64" aria-hidden="true">
+          <defs>
+            <linearGradient id="g" x1="0" x2="1">
+              <stop offset="0" stop-color="#7c3aed"/>
+              <stop offset="1" stop-color="#22d3ee"/>
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="28" fill="url(#g)"/>
+          <path d="M20 34l10 10 14-24" fill="none" stroke="white" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span>Proof-of-Sale</span>
+      </div>
+      <nav class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#how">How it works</a>
+        <a href="#pricing">Pricing</a>
+        <a href="#faq">FAQ</a>
+        <a href="privacy.html">Privacy</a>
+      </nav>
+      <div class="cta">
+        <a class="btn secondary" href="mailto:support@proofofsale.app">Contact</a>
+        <a class="btn" href="#" aria-disabled="true" title="Coming soon">App Store (soon)</a>
+      </div>
+    </div>
+  </header>
+
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <span class="badge">Onchain POS • USDC & SOL</span>
+        <h1>Link/QR/NFC checkout with <span style="background:linear-gradient(135deg,#7c3aed,#22d3ee);-webkit-background-clip:text;background-clip:text;color:transparent;">instant confirmations</span>.</h1>
+        <p class="lead">Proof-of-Sale lets you accept tips, donations and real-world sales without terminals. Create a pay link or QR in 10 seconds, customer pays in their wallet, you see <strong>Paid ✅</strong>—all on your device.</p>
+        <div class="hero-cta">
+          <a class="btn" href="#" aria-disabled="true" title="Coming soon">Get TestFlight</a>
+          <a class="btn secondary" href="#features">See features</a>
+        </div>
+        <div style="margin-top:14px" class="muted">
+          <span class="chip">No custody</span>
+          <span class="chip">Audit-ready receipts</span>
+          <span class="chip">Shift-wise reports</span>
+        </div>
+      </div>
+      <div>
+        <div class="device">
+          <div class="notch"></div>
+          <div class="screen">
+            <div class="kpi">
+              <div class="card"><h4>Today</h4><div class="val">$482.30</div></div>
+              <div class="card"><h4>Receipts</h4><div class="val">67</div></div>
+              <div class="card"><h4>Avg ticket</h4><div class="val">$7.20</div></div>
+            </div>
+            <div class="card qr">
+              <div class="box" role="img" aria-label="QR code"></div>
+              <div>
+                <h3 style="margin:0 0 6px 0;">Create a pay link</h3>
+                <p class="muted" style="margin:0 0 10px 0;">USDC (recommended) or SOL. Customers open in Phantom, Solflare and more.</p>
+                <div class="stars" aria-hidden="true">
+                  <svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="url(#g)"/></svg>
+                  <svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="url(#g)"/></svg>
+                  <svg width="16" height="16"><circle cx="8" cy="8" r="8" fill="url(#g)"/></svg>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <strong>Paid ✅</strong> TX: 4re...X9Q — <span class="muted">confirmed in seconds</span>
+            </div>
+            <div class="card">
+              <strong>Close shift</strong> — export CSV/PDF, split by staff & locations.
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <div class="container">
+      <h2 style="margin:0 0 14px 0;">Features</h2>
+      <p class="muted" style="margin:0 0 24px 0; max-width:720px">Everything you need to accept onchain payments in the real world—no terminals, no custody. Designed for transparency and speed.</p>
+      <div class="grid">
+        <div class="feature">
+          <div class="icn">₿</div>
+          <div><strong>USDC-first, SOL-ready</strong><br><span class="muted">Stable by default; switch to SOL for tips in one tap.</span></div>
+        </div>
+        <div class="feature">
+          <div class="icn">⚡</div>
+          <div><strong>Instant confirmations</strong><br><span class="muted">See “Paid ✅” on device with on-chain reference checks.</span></div>
+        </div>
+        <div class="feature">
+          <div class="icn">🔗</div>
+          <div><strong>Link/QR/NFC checkout</strong><br><span class="muted">Share a link, show a QR, or stick an NFC tag for tap-to-tip.</span></div>
+        </div>
+        <div class="feature">
+          <div class="icn">🧾</div>
+          <div><strong>Audit-ready receipts</strong><br><span class="muted">Strict on-chain validation of amount, token and recipient.</span></div>
+        </div>
+        <div class="feature">
+          <div class="icn">📊</div>
+          <div><strong>Shift-wise analytics</strong><br><span class="muted">By staff and locations, with CSV/PDF exports.</span></div>
+        </div>
+        <div class="feature">
+          <div class="icn">🛡️</div>
+          <div><strong>No custody, no keys</strong><br><span class="muted">Payments are confirmed in the user’s wallet. You hold the keys.</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" class="how">
+    <div class="container">
+      <h2 style="margin:0 0 14px 0;">How it works</h2>
+      <div class="steps">
+        <div class="step"><strong>1) Create</strong><br><span class="muted">Enter amount → generate a Solana Pay link/QR.</span></div>
+        <div class="step"><strong>2) Pay</strong><br><span class="muted">Customer opens in a wallet (Phantom, Solflare) and confirms.</span></div>
+        <div class="step"><strong>3) Confirm</strong><br><span class="muted">We validate on chain and mark the receipt as Paid ✅.</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="pricing">
+    <div class="container">
+      <h2 style="margin:0 0 14px 0;">Pricing</h2>
+      <div class="tiers">
+        <div class="tier">
+          <div class="chip">Starter</div>
+          <div class="price">Free</div>
+          <ul>
+            <li>Link/QR checkout</li>
+            <li>Instant confirmations</li>
+            <li>Local history</li>
+          </ul>
+        </div>
+        <div class="tier">
+          <div class="chip">Pro</div>
+          <div class="price">$9<span class="muted">/mo</span></div>
+          <ul>
+            <li>Staff & locations</li>
+            <li>CSV/PDF exports</li>
+            <li>Custom branding</li>
+          </ul>
+        </div>
+        <div class="tier">
+          <div class="chip">Platform</div>
+          <div class="price">0.5%<span class="muted">/txn</span></div>
+          <ul>
+            <li>Service fee toggle</li>
+            <li>Team tips & splits</li>
+            <li>Webhook/push alerts</li>
+          </ul>
+        </div>
+      </div>
+      <p class="muted" style="margin-top:10px">Network fees apply. Proof-of-Sale does not custody funds or keys.</p>
+    </div>
+  </section>
+
+  <section id="faq" class="faq">
+    <div class="container">
+      <h2 style="margin:0 0 14px 0;">FAQ</h2>
+      <div class="grid">
+        <div class="card">
+          <strong>Is this a wallet?</strong><br>
+          <span class="muted">No. Customers pay in their own wallets. We never hold private keys.</span>
+        </div>
+        <div class="card">
+          <strong>Which tokens?</strong><br>
+          <span class="muted">USDC (recommended) and SOL. More tokens later.</span>
+        </div>
+        <div class="card">
+          <strong>How fast are receipts?</strong><br>
+          <span class="muted">Typically seconds; we validate on chain and show “Paid ✅”.</span>
+        </div>
+        <div class="card">
+          <strong>Can I export data?</strong><br>
+          <span class="muted">Yes, CSV/PDF exports are available in Pro.</span>
+        </div>
+        <div class="card">
+          <strong>Does it work offline?</strong><br>
+          <span class="muted">You can show a static QR; confirmation appears when back online.</span>
+        </div>
+        <div class="card">
+          <strong>Compliance?</strong><br>
+          <span class="muted">For digital goods use IAP. Proof-of-Sale is for real-world POS, tips and donations.</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <div class="container" style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between">
+      <div class="muted">© 2025 Proof-of-Sale</div>
+      <div style="display:flex; gap:14px;">
+        <a class="muted" href="privacy.html">Privacy</a>
+        <a class="muted" href="mailto:support@proofofsale.app">Contact</a>
+        <a class="muted" href="#">Status</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    // Smooth scroll for internal anchors
+    document.querySelectorAll('a[href^="#"]').forEach(a => {
+      a.addEventListener('click', e => {
+        const id = a.getAttribute('href').slice(1);
+        const el = document.getElementById(id);
+        if (el) { e.preventDefault(); el.scrollIntoView({behavior:'smooth', block:'start'}); }
+      });
+    });
+  </script>
+</body>
+</html>
